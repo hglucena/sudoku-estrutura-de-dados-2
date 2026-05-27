@@ -16,32 +16,31 @@ void CriaOrdenada(tOrdenada *lista){
 int InsereOrdenada(tOrdenada *lista, char *exemplo, char *resposta){
     tOrdenada novo = (struct ordenada*)malloc(sizeof(struct ordenada));
     if(!(novo)){
-
         return -1;
     }
     strcpy(novo->chave,exemplo);
     strcpy(novo->resposta, resposta);
 
-    if((*lista) == NULL){ //Lista vazia
+    if((*lista) == NULL){ // lista vazia, insere direto
        novo->prox = NULL;
-       (*lista) = novo;   
+       (*lista) = novo;
     }else{
         tOrdenada copia = (*lista);
         tOrdenada pai = NULL;
+        // percorre até achar onde encaixar mantendo a ordem
         while(copia != NULL){
             if(strcmp(copia->chave,exemplo) <0){
                 pai = copia;
                 copia = copia->prox;
             }
-            else if(strcmp(copia->chave,exemplo) > 0){ 
+            else if(strcmp(copia->chave,exemplo) > 0){
                 break;
             }else{
-
                 free(novo);
-                return -2;
+                return -2; // duplicata
             }
         }
-        //Pai vai armazenar NULL ou o nó que deve o próximo deve se ligar ao novo
+        // pai == NULL significa que o novo vai antes do primeiro nó
         if(pai == NULL){
             novo->prox = copia;
             (*lista) = novo;
@@ -56,7 +55,6 @@ int InsereOrdenada(tOrdenada *lista, char *exemplo, char *resposta){
 
 char *BuscaOrdenada(tOrdenada lista, char *exemplo){
     if(lista == NULL){
-
         return "erro";
     }
 
@@ -64,10 +62,9 @@ char *BuscaOrdenada(tOrdenada lista, char *exemplo){
         if(strcmp(lista->chave,exemplo)<0) {
             lista = lista->prox;
         }else if(strcmp(lista->chave,exemplo) >0){
-
+            // lista é ordenada, se passou do ponto já não vai achar
             return "erro";
         }else{
-
             return lista->resposta;
         }
     }
@@ -78,6 +75,7 @@ int RemoveOrdenado(tOrdenada *lista, char *exemplo){
     if((*lista) == NULL){
         return -1;
     }else if((*lista)->prox == NULL){
+        // lista com um único elemento
         if(strcmp((*lista)->chave,exemplo)== 0){
             free(*lista);
             *lista = NULL;
@@ -93,7 +91,7 @@ int RemoveOrdenado(tOrdenada *lista, char *exemplo){
                 pai = copia;
                 copia = copia->prox;
             }else if(strcmp(copia->chave,exemplo)==0){
-                if(pai == NULL){ //valor removido é o primeiro;
+                if(pai == NULL){ // removendo o primeiro da lista
                     pai = copia->prox;
                     free(copia);
                     *lista = pai;
@@ -106,10 +104,10 @@ int RemoveOrdenado(tOrdenada *lista, char *exemplo){
                 return -1;
             }
         }
-        
+
         return -2;
-        
-        
+
+
     }
 
 }
