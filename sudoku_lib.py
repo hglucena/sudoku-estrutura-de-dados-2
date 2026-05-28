@@ -1,7 +1,6 @@
 import ctypes
 import os
 import time
-import itertools
 
 
 class SudokuLib:
@@ -90,22 +89,19 @@ class SudokuLib:
         ret = self._lib.RemoveSalto(ctypes.byref(salto), puzzle.encode())
         return ret, time.perf_counter() - t0
 
-    # ─── Benchmark da lista ordenada (regra de 3) ───────────────────
+    # ─── Estimativa da lista ordenada (complexidade teórica) ────────
 
-    def benchmark_ordenada(self, tabela, amostra, duracao_seg):
+    @staticmethod
+    def estimar_razao_ordenada(n):
         """
-        Insere itens da amostra na lista ordenada por até `duracao_seg` segundos.
-        Retorna (itens_inseridos, tempo_real).
-        Mesma lógica do main.py: roda pelo mesmo tempo da skip list.
+        Razão teórica entre o tempo total da lista ordenada e da skip list
+        para inserir n itens.
+
+        Skip list:   N * log2(N)  operações totais
+        Ordenada:    N*(N+1)/2    operações totais  (soma 1+2+…+N)
+        Razão:       (N+1) / (2 * log2(N))
         """
-        _, ordenada = tabela
-        count = 0
-        t0    = time.perf_counter()
-        for puzzle, solucao in itertools.cycle(amostra):
-            if time.perf_counter() - t0 >= duracao_seg:
-                break
-            ret = self._lib.InsereOrdenada(
-                ctypes.byref(ordenada), puzzle.encode(), solucao.encode())
-            if ret == 0:
-                count += 1
-        return count, time.perf_counter() - t0
+        import math
+        if n < 2:
+            return 1.0
+        return (n + 1) / (2 * math.log2(n))

@@ -426,8 +426,6 @@ class SudokuApp:
 
     def _thread_carregar_csv(self, caminho: str):
         inseridos = ignorados = duplicatas = erros = total = 0
-        amostra = []   # guarda até 10k itens para o benchmark
-        MAX_AMOSTRA = 10_000
 
         try:
             t0_skip = time.perf_counter()
@@ -446,8 +444,6 @@ class SudokuApp:
                     ret = self.lib.inserir_csv(self._tabela, puzzle, solucao)
                     if ret == 0:
                         inseridos += 1
-                        if len(amostra) < MAX_AMOSTRA:
-                            amostra.append((puzzle, solucao))
                     elif ret == -1:
                         duplicatas += 1
                     else:
@@ -465,23 +461,17 @@ class SudokuApp:
             self._progress_state = {"error": str(e), "done": True}
             return
 
-        # ── Benchmark lista ordenada pelo mesmo tempo da skip list ──
-        self._progress_state = {
-            "total": total, "inseridos": inseridos, "fase": "benchmark", "done": False
-        }
-        count_ord, _ = self.lib.benchmark_ordenada(self._tabela, amostra, t_skip)
-
-        # Regra de 3: se skip fez inseridos itens em t_skip,
-        # ordenada fez count_ord itens em t_skip →
-        # ordenada levaria inseridos*t_skip/count_ord para fazer tudo
-        t_ord_est = (inseridos * t_skip / count_ord) if count_ord > 0 else None
-        ratio     = (inseridos / count_ord)           if count_ord > 0 else None
+        # Estimativa teórica: razão de complexidade skip list vs lista ordenada
+        # Skip: N*log2(N) total  |  Ordenada: N*(N+1)/2 total
+        # Razão: (N+1) / (2*log2(N))
+        ratio     = self.lib.estimar_razao_ordenada(inseridos)
+        t_ord_est = t_skip * ratio
 
         self._progress_state = {
             "total": total, "inseridos": inseridos,
             "duplicatas": duplicatas, "erros": erros,
             "t_skip": t_skip, "t_ord_est": t_ord_est,
-            "count_ord": count_ord, "ratio": ratio,
+            "ratio": ratio,
             "fase": "done", "done": True
         }
 
@@ -500,10 +490,6 @@ class SudokuApp:
         if state["total"] > 0:
             self._progresso_atualizar(state["inseridos"])
 
-        if state.get("fase") == "benchmark":
-            self._status("Calculando estimativa da lista ordenada...", FG_SOLUTION)
-            self.root.after(100, self._poll_carregamento); return
-
         if state["done"]:
             self._progresso_parar("")
             self._carregando      = False
@@ -514,17 +500,15 @@ class SudokuApp:
             def fmt(t):
                 return f"{t/60:.1f} min" if t >= 60 else f"{t:.2f}s"
 
-            t_skip  = state.get("t_skip", 0)
-            t_ord   = state.get("t_ord_est")
-            c_ord   = state.get("count_ord", 0)
-            n       = state["inseridos"]
+            t_skip = state.get("t_skip", 0)
+            t_ord  = state.get("t_ord_est")
+            n      = state["inseridos"]
 
             self.tempo_salto_label.configure(
                 text=f"Lista c/ Saltos: {fmt(t_skip)} ({n:,} itens)")
             if t_ord:
                 self.tempo_ord_label.configure(
-                    text=f"Lista Ordenada:  ~{fmt(t_ord)} p/ {n:,} itens "
-                         f"(base: {c_ord:,} em {fmt(t_skip)})")
+                    text=f"Lista Ordenada:  ~{fmt(t_ord)} (est. teórica)")
             self._status(f"OK! {n:,} registros carregados em {fmt(t_skip)}", FG_SOLUTION)
         else:
             self.root.after(100, self._poll_carregamento)

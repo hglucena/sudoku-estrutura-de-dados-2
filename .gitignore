@@ -1,0 +1,10 @@
+# Compilados
+*.so
+*.o
+
+# Python
+__pycache__/
+*.pyc
+
+# Kaggle cache
+.cache/
